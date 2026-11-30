@@ -61,6 +61,13 @@ export const orderStatusInfo = (status: OrderStatus, method?: string | null) =>
 export const orderActionLabel = (to: OrderStatus, method?: string | null) =>
   (method === 'PICKUP' && PICKUP_ORDER_ACTION[to]) || ORDER_ACTION[to];
 
+/**
+ * Checkout de invitado: el backend les crea un User interno con
+ * supertokensId "guest:<hash del email>" que no puede loguearse.
+ */
+export const isGuestOrder = (o: Pick<Order, 'userSuperTokensId' | 'channel'>) =>
+  o.channel !== 'COUNTER' && o.userSuperTokensId?.startsWith('guest:');
+
 export const ORDER_ITEM_STATUS: Record<OrderItemStatus, { label: string; tone: Tone }> = {
   FULFILLED: { label: 'Asignado', tone: 'success' },
   AWAITING_STOCK: { label: 'Esperando stock', tone: 'warning' },

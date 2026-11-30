@@ -15,7 +15,7 @@ import { CreateOrderModal } from '../components/orders/CreateOrderModal';
 import { nextStatuses, useOrderStatusChange } from '../components/orders/useOrderStatusChange';
 import { useListFilters } from '../hooks/useListFilters';
 import { useConfirm } from '../components/ConfirmProvider';
-import { ORDER_STATUS, PAYMENT_STATUS, SHIPPING_METHOD_SHORT, orderChargedTotal, orderShippingCost, paymentLabel } from '../lib/domain';
+import { isGuestOrder, ORDER_STATUS, PAYMENT_STATUS, SHIPPING_METHOD_SHORT, orderChargedTotal, orderShippingCost, paymentLabel } from '../lib/domain';
 import { formatCurrency, formatDate, formatDateTime, formatOrderNumber, formatRelative } from '../lib/utils';
 import { downloadCsv, csvFilename, toCsv } from '../lib/csv';
 
@@ -33,12 +33,13 @@ const DEFAULTS = {
 /** CSV de las órdenes visibles (la página actual del listado filtrado). */
 function ordersCsv(rows: Order[]) {
   return toCsv(
-    ['Orden', 'Fecha', 'Cliente', 'Email', 'Ítems', 'Pago', 'Entrega', 'Estado', 'Total'],
+    ['Orden', 'Fecha', 'Cliente', 'Email', 'Tipo', 'Ítems', 'Pago', 'Entrega', 'Estado', 'Total'],
     rows.map((o) => [
       formatOrderNumber(o.id),
       o.createdAt,
       o.user?.name ?? '',
       o.user?.email ?? o.userSuperTokensId,
+      o.channel === 'COUNTER' ? 'Mostrador' : isGuestOrder(o) ? 'Invitado' : 'Web',
       o.orderItems?.length ?? o.totalItems,
       paymentLabel(o.paymentType),
       o.shippingMethod === 'DELIVERY' ? 'Envío' : o.shippingMethod === 'PICKUP' ? 'Retiro' : '',
@@ -178,8 +179,11 @@ export default function Orders() {
       header: 'Cliente',
       hideOnMobile: true,
       cell: (o) => (
-        <div className="max-w-[200px] truncate" title={o.user?.email ?? o.userSuperTokensId}>
-          {o.user?.email ?? <span className="font-mono text-xs text-muted-foreground">{o.userSuperTokensId.slice(0, 12)}…</span>}
+        <div className="flex max-w-[220px] items-center gap-1.5">
+          <div className="truncate" title={o.user?.email ?? o.userSuperTokensId}>
+            {o.user?.email ?? <span className="font-mono text-xs text-muted-foreground">{o.userSuperTokensId.slice(0, 12)}…</span>}
+          </div>
+          {isGuestOrder(o) && <Badge tone="info" title="Compra de invitado (sin cuenta)">Invitado</Badge>}
         </div>
       ),
     },

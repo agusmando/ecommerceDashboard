@@ -23,6 +23,7 @@ import {
   PAYMENT_STATUS,
   SHIPPING_METHOD_SHORT,
   describeItemQty,
+  isGuestOrder,
   itemTotal,
   orderChargedTotal,
   orderShippingCost,
@@ -293,6 +294,7 @@ export default function OrderDetail() {
             Orden {formatOrderNumber(order.id)}
             <OrderStatusBadge status={order.status} method={order.shippingMethod ?? order.shipment?.method} />
             {order.channel === 'COUNTER' && <Badge tone="default">Venta de mostrador</Badge>}
+            {isGuestOrder(order) && <Badge tone="info" title="El cliente compró sin iniciar sesión">Invitado</Badge>}
           </span>
         }
         description={`Creada el ${formatDateTime(order.createdAt)} · actualizada ${formatDateTime(order.updatedAt)}`}
