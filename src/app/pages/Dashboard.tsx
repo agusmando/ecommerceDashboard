@@ -142,7 +142,12 @@ export default function Dashboard() {
     <>
       <PageHeader
         title={`${greeting()}${user?.name ? `, ${user.name.split(' ')[0]}` : ''}`}
-        description="Resumen de los últimos 14 días."
+        description={
+          <>
+            Resumen de los últimos 14 días.
+            {stats.truncated && ' Se analizan las 10.000 más recientes del período.'}
+          </>
+        }
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

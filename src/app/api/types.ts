@@ -107,6 +107,9 @@ export interface InviteUserResult {
   emailSent: boolean;
   /** Enlace para elegir contraseña (solo para cuentas nuevas). */
   inviteLink: string | null;
+  verificationEmailSent: boolean;
+  /** Enlace manual de verificación, si no se pudo enviar el email. */
+  verificationLink: string | null;
 }
 
 // ---------------------------------------------------------------- Maestros
