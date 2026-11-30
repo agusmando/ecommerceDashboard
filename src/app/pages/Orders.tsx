@@ -162,7 +162,16 @@ export default function Orders() {
     {
       key: 'id',
       header: 'Orden',
-      cell: (o) => <span className="font-medium tabular-nums">{formatOrderNumber(o.id)}</span>,
+      cell: (o) => (
+        <span className="flex items-center gap-1.5">
+          <span className="font-medium tabular-nums">{formatOrderNumber(o.id)}</span>
+          {isGuestOrder(o) && (
+            <Badge tone="info" className="md:hidden" title="Compra de invitado (sin cuenta)">
+              Invitado
+            </Badge>
+          )}
+        </span>
+      ),
     },
     {
       key: 'date',
