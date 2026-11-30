@@ -55,21 +55,30 @@ import type {
   VariantInput,
 } from './types';
 
-type QueryOpts = { skip?: boolean; pollingInterval?: number; refetchOnMountOrArgChange?: boolean | number };
+type QueryOpts = {
+  skip?: boolean;
+  pollingInterval?: number;
+  refetchOnMountOrArgChange?: boolean | number;
+  keepUnusedDataFor?: number;
+};
 
 /**
  * Genera hooks tipados para un recurso sobre los endpoints genéricos de baseApi.
  * Así cada página usa `categoriesApi.useList()` sin repetir URLs ni cache tags.
  */
-function resourceHooks<T, F extends ListParams = ListParams, C = Partial<T>, U = Partial<C>>(resource: Resource) {
+function resourceHooks<T, F extends ListParams = ListParams, C = Partial<T>, U = Partial<C>>(
+  resource: Resource,
+  opts: { keepUnusedDataFor?: number } = {},
+) {
+  const cache = opts.keepUnusedDataFor ? { keepUnusedDataFor: opts.keepUnusedDataFor } : {};
   return {
     resource,
-    useList(params?: F, opts?: QueryOpts) {
-      const r = api.useListQuery({ resource, params: params as QueryParams }, opts);
+    useList(params?: F, o?: QueryOpts) {
+      const r = api.useListQuery({ resource, params: params as QueryParams }, { ...cache, ...o });
       return r as Omit<typeof r, 'data' | 'currentData'> & { data?: T[]; currentData?: T[] };
     },
-    usePage(params?: F, opts?: QueryOpts) {
-      const r = api.usePageQuery({ resource, params: params as QueryParams }, opts);
+    usePage(params?: F, o?: QueryOpts) {
+      const r = api.usePageQuery({ resource, params: params as QueryParams }, { ...cache, ...o });
       return r as Omit<typeof r, 'data' | 'currentData'> & { data?: Paginated<T>; currentData?: Paginated<T> };
     },
     useOne(id: Id | undefined | null, opts?: QueryOpts) {
@@ -108,17 +117,21 @@ export interface NamedFilters extends ListParams {
   name?: string;
 }
 
+// Maestros: cambian poco y se usan en filtros/selects de todo el panel.
+const MASTER_CACHE = { keepUnusedDataFor: 600 } as const;
+
 export const categoriesApi = resourceHooks<
   Category,
   NamedFilters & { products?: string },
   { name: string; description?: string }
->('category');
+>('category', MASTER_CACHE);
 
-export const tagsApi = resourceHooks<Tag, NamedFilters, { name: string }>('tag');
+export const tagsApi = resourceHooks<Tag, NamedFilters, { name: string }>('tag', MASTER_CACHE);
 
 export const brandsApi = {
   ...resourceHooks<Brand, NamedFilters & { suppliers?: string; products?: string }, { name: string; description?: string }>(
     'brand',
+    MASTER_CACHE,
   ),
   useProducts: relationHook('brand', 'products', 'productsId'),
 };
@@ -129,7 +142,7 @@ export const suppliersApi = {
     NamedFilters & { contact?: string; brands?: string },
     { name: string; contact?: string; description?: string; brands?: { id: Id }[] },
     { name?: string; contact?: string; description?: string }
-  >('supplier'),
+  >('supplier', MASTER_CACHE),
   useBrands: relationHook('supplier', 'brands', 'brandsId'),
 };
 
@@ -246,12 +259,14 @@ const extended = api.injectEndpoints({
     shippingConfig: build.query<ShippingConfig, void>({
       query: () => ({ url: '/shipping/config' }),
       providesTags: ['ShippingZone'],
+      keepUnusedDataFor: 600,
     }),
 
     /** Todas las tarifas por departamento (activas o no). */
     shippingZones: build.query<ShippingZone[], void>({
       query: () => ({ url: '/shipping/zones' }),
       providesTags: ['ShippingZone'],
+      keepUnusedDataFor: 600,
     }),
 
     createShippingZone: build.mutation<ShippingZone, ShippingZoneInput>({
@@ -276,6 +291,7 @@ const extended = api.injectEndpoints({
     businessHours: build.query<BusinessHours, void>({
       query: () => ({ url: '/settings/hours' }),
       providesTags: ['Settings'],
+      keepUnusedDataFor: 600,
     }),
 
     saveBusinessHours: build.mutation<BusinessHours, { hours: BusinessHours['hours'] }>({
@@ -293,6 +309,12 @@ const extended = api.injectEndpoints({
     createCounterSale: build.mutation<Order, import('./types').CreateOrderInput>({
       query: (data) => ({ url: '/order/counter', method: 'POST', data }),
       invalidatesTags: (_r, e) => (e ? [] : ['Order', 'Movement', 'Variant', 'Product']),
+    }),
+
+    /** Agregados de ventas desde una fecha (YYYY-MM-DD): Inicio y Estadísticas. */
+    orderStats: build.query<import('./types').OrderStatsResponse, string>({
+      query: (since) => ({ url: '/order/stats', params: { since } }),
+      keepUnusedDataFor: 60,
     }),
 
     /** Pide un repartidor de Uber Direct para el envío. Devuelve el envío actualizado. */
@@ -459,6 +481,7 @@ const extended = api.injectEndpoints({
 export const {
   useTransferSupplierBrandsMutation,
   useCreateCounterSaleMutation,
+  useOrderStatsQuery,
   useCreateProductMutation,
   useCreateMovementsBulkMutation,
   useAdjustVariantStockMutation,

@@ -40,7 +40,7 @@ export default function Statistics() {
         description={
           <>
             Calculadas a partir de las órdenes creadas desde el {since.split('-').reverse().join('/')}.
-            {s.truncated && ' Se analizan las 300 más recientes del período.'}
+            {s.truncated && ' Se analizan las 10.000 más recientes del período.'}
           </>
         }
         actions={<Segmented value={period} onChange={setPeriod} options={[...PERIODS]} />}

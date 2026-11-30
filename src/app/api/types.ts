@@ -551,6 +551,35 @@ export interface RefundInfo {
   refunds: OrderRefund[];
 }
 
+/** `GET /order/stats?since=` — agregados de ventas para Inicio y Estadísticas (calculados en el backend). */
+export interface OrderStatsResponse {
+  /** Ventas de productos (sin envío ni canceladas). */
+  revenue: number;
+  /** Lo cobrado a clientes: productos + envío. */
+  chargedRevenue: number;
+  shipping: {
+    revenue: number;
+    deliveries: number;
+    pickups: number;
+    avgCost: number;
+    paidDeliveries: number;
+    byZone: { zone: string; revenue: number; count: number }[];
+    byProvider: { provider: string; count: number; revenue: number }[];
+  };
+  byChannel: { web: { count: number; revenue: number }; counter: { count: number; revenue: number } };
+  validCount: number;
+  avgTicket: number;
+  discounts: number;
+  byDay: { day: string; label: string; revenue: number; orders: number; web: number; counter: number }[];
+  /** Objeto plano { PENDING: n, ... }: el hook lo convierte en Map. */
+  byStatus: Partial<Record<OrderStatus, number>>;
+  byPayment: { type: string; count: number; revenue: number }[];
+  topProducts: { name: string; revenue: number; lines: number; web: number; counter: number }[];
+  totalAmount: number;
+  /** true si el período supera el tope de filas analizadas en el servidor. */
+  truncated: boolean;
+}
+
 export interface OrderFilters extends ListParams {
   status?: OrderStatus | '';
   shippingMethod?: ShippingMethod | '';
