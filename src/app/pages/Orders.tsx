@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { ArrowRight, Download, Hash, Plus, ShoppingBag, ShoppingCart, Store, Truck, X } from 'lucide-react';
-import { ordersApi } from '../api/resources';
+import { ORDERS_POLL_INTERVAL, ordersApi } from '../api/resources';
 import { ORDER_STATUSES, PAYMENT_TYPES, SHIPMENT_METHODS, type Order, type OrderStatus, type ShippingMethod } from '../api/types';
 import { getErrorMessage } from '../api/client';
 import { PageHeader } from '../components/PageHeader';
@@ -106,7 +106,7 @@ export default function Orders() {
     q: f.debounced.q.trim(),
     currentPage: f.values.page,
     amountPerPage: f.values.pageSize,
-  });
+  }, { pollingInterval: ORDERS_POLL_INTERVAL });
 
   // Al cambiar de página o de resultados, la selección anterior ya no aplica.
   useEffect(() => setSelected(new Set()), [data?.content]);

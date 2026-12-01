@@ -168,6 +168,9 @@ export const movementsApi = resourceHooks<Movement, MovementFilters, MovementInp
 
 // ---------------------------------------------------------------- Ventas
 
+/** Refresco suave del listado/detalle de órdenes (ventas web, invitadas y cambios de otros operadores). */
+export const ORDERS_POLL_INTERVAL = 5 * 60_000;
+
 export const ordersApi = resourceHooks<Order, OrderFilters, CreateOrderInput, UpdateOrderInput>('order');
 export const orderItemsApi = resourceHooks<OrderItem, OrderItemFilters>('order/item');
 export const cartsApi = resourceHooks<Cart, ListParams>('cart');

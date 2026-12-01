@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { Check, Clock, CreditCard, HandCoins, MapPin, PackageCheck, PackageX, RotateCcw, Store, Truck, User, XCircle } from 'lucide-react';
-import { ordersApi, useSyncOrderPaymentMutation } from '../api/resources';
+import { ORDERS_POLL_INTERVAL, ordersApi, useSyncOrderPaymentMutation } from '../api/resources';
 import type { Order, OrderItem, OrderStatus } from '../api/types';
 import { PageHeader } from '../components/PageHeader';
 import { Card, CardTitle } from '../components/Card';
@@ -104,7 +104,9 @@ const ACTION_ICON: Partial<Record<OrderStatus, React.ReactNode>> = {
 export default function OrderDetail() {
   const { id } = useParams();
   const orderId = Number(id);
-  const { data: order, isLoading, error, refetch, isFetching } = ordersApi.useOne(orderId > 0 ? orderId : null);
+  const { data: order, isLoading, error, refetch, isFetching } = ordersApi.useOne(orderId > 0 ? orderId : null, {
+    pollingInterval: ORDERS_POLL_INTERVAL,
+  });
   const { change, label, isLoading: changing } = useOrderStatusChange();
   const [update] = ordersApi.useUpdate();
   const confirm = useConfirm();
