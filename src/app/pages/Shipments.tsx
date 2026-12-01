@@ -4,7 +4,7 @@ import { ArrowUpRight, Eye, Hash, MapPinned, Pencil, RefreshCw, Truck } from 'lu
 import { shipmentsApi } from '../api/resources';
 import { SHIPMENT_METHODS, SHIPMENT_STATUSES, type Shipment, type ShipmentMethod, type ShipmentStatus } from '../api/types';
 import { useListFilters } from '../hooks/useListFilters';
-import { SHIPMENT_METHOD, SHIPMENT_STATUS, uberStatus } from '../lib/domain';
+import { SHIPMENT_METHOD, SHIPMENT_STATUS, isGuestOrder, uberStatus } from '../lib/domain';
 import { formatDate, formatDateTime, formatOrderNumber } from '../lib/utils';
 import { PageHeader } from '../components/PageHeader';
 import { DataTable, stop, type Column } from '../components/DataTable';
@@ -133,7 +133,7 @@ export default function Shipments() {
               label: 'Actualizar estado',
               icon: <RefreshCw className="w-4 h-4" />,
               onClick: () => setMoving(s),
-              hidden: next(s).length === 0,
+              hidden: next(s).length === 0 || (s.method === 'PICKUP' && isGuestOrder(s.order)),
             },
             { label: 'Editar datos', icon: <Pencil className="w-4 h-4" />, onClick: () => setEditing(s) },
             {

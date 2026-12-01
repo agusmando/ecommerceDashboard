@@ -65,8 +65,8 @@ export const orderActionLabel = (to: OrderStatus, method?: string | null) =>
  * Checkout de invitado: el backend les crea un User interno con
  * supertokensId "guest:<hash del email>" que no puede loguearse.
  */
-export const isGuestOrder = (o: Pick<Order, 'userSuperTokensId' | 'channel'>) =>
-  o.channel !== 'COUNTER' && o.userSuperTokensId?.startsWith('guest:');
+export const isGuestOrder = (o: { userSuperTokensId?: string | null; channel?: string | null } | null | undefined) =>
+  !!o && o.channel !== 'COUNTER' && !!o.userSuperTokensId?.startsWith('guest:');
 
 export const ORDER_ITEM_STATUS: Record<OrderItemStatus, { label: string; tone: Tone }> = {
   FULFILLED: { label: 'Asignado', tone: 'success' },

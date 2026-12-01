@@ -86,6 +86,7 @@ El layout común protege `/dashboard/*` exigiendo sesión, aplica permiso de rut
 
 - Envío maneja `DELIVERY`/`PICKUP`, tracking interno, eventos, dirección, carrier/manual, costo y fecha estimada.
 - El cliente consulta `/shipment/meta` para modalidades, estados y transiciones; el mapa local es fallback.
+- En retiros de órdenes de invitado (`guest:`) el envío se actualiza desde el estado de la orden; el panel oculta la acción manual de estado del envío para evitar divergencias.
 - Configuración de zonas consulta/edita tarifas por departamento. La configuración pública indica proveedores disponibles y ubicación de retiro.
 - Si backend informa integración disponible, el panel puede solicitar despacho Uber Direct, sincronizarlo o cancelarlo; de lo contrario la gestión es manual. No asumir que toda instalación tiene credenciales ni que la integración siempre está activa.
 

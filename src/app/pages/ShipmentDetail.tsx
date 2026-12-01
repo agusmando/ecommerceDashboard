@@ -23,7 +23,7 @@ import { CopyCode, formatShipmentAddress, ShipmentTimeline, useShipmentTransitio
 import { ShipmentFormModal } from '../components/shipments/ShipmentFormModal';
 import { ShipmentStatusModal } from '../components/shipments/ShipmentStatusModal';
 import { CourierPanel } from '../components/shipments/CourierPanel';
-import { SHIPMENT_METHOD, shippingProviderLabel } from '../lib/domain';
+import { SHIPMENT_METHOD, isGuestOrder, shippingProviderLabel } from '../lib/domain';
 import { formatCurrency, formatDate, formatDateTime, formatOrderNumber } from '../lib/utils';
 
 function InfoRow({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
@@ -69,6 +69,7 @@ export default function ShipmentDetail() {
   }
 
   const options = next(s);
+  const guestPickup = s.method === 'PICKUP' && isGuestOrder(s.order);
   const delivery = s.method === 'DELIVERY';
   const address = formatShipmentAddress(s);
 
@@ -97,9 +98,11 @@ export default function ShipmentDetail() {
             <Button variant="outline" onClick={() => setEditing(true)}>
               <Pencil className="w-4 h-4" /> Editar datos
             </Button>
-            <Button onClick={() => setMoving(true)} disabled={!options.length || isFetching}>
-              <RefreshCw className="w-4 h-4" /> Actualizar estado
-            </Button>
+            {!guestPickup && (
+              <Button onClick={() => setMoving(true)} disabled={!options.length || isFetching}>
+                <RefreshCw className="w-4 h-4" /> Actualizar estado
+              </Button>
+            )}
           </>
         }
       />

@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { ArrowUpRight, Plus, RefreshCw, Truck } from 'lucide-react';
 import { useShipmentByOrderQuery } from '../../api/resources';
 import type { Order } from '../../api/types';
-import { SHIPMENT_METHOD, orderShippingCost, shippingProviderLabel } from '../../lib/domain';
+import { SHIPMENT_METHOD, isGuestOrder, orderShippingCost, shippingProviderLabel } from '../../lib/domain';
 import { formatDate } from '../../lib/utils';
 import { Card, CardTitle } from '../Card';
 import { Button } from '../Button';
@@ -27,6 +27,8 @@ export function OrderShipmentCard({ order }: { order: Order }) {
   const { next } = useShipmentTransitions();
   const [creating, setCreating] = useState(false);
   const [moving, setMoving] = useState(false);
+  // En compras de invitado el retiro se maneja desde el estado de la orden.
+  const guestPickup = !!shipment && shipment.method === 'PICKUP' && isGuestOrder(order);
 
   const loading = !embedded && q.isLoading;
 
@@ -110,7 +112,7 @@ export function OrderShipmentCard({ order }: { order: Order }) {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {next(shipment).length > 0 && (
+            {!guestPickup && next(shipment).length > 0 && (
               <Button size="sm" onClick={() => setMoving(true)}>
                 <RefreshCw className="w-4 h-4" /> Actualizar estado
               </Button>
