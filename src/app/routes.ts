@@ -1,22 +1,45 @@
+import { createElement } from 'react';
 import type React from 'react';
 import { createBrowserRouter, redirect } from 'react-router';
 import { DashboardLayout, type RouteHandle } from './layouts/DashboardLayout';
+import { RouteError } from './components/RouteError';
 import Login from './pages/Login';
 
 const h = (handle: RouteHandle) => handle;
 
 /** Cada página se descarga recién al visitarla (code splitting por ruta). */
-const page = (load: () => Promise<{ default: React.ComponentType }>) => async () => ({
-  Component: (await load()).default,
-});
+const CHUNK_RELOAD_KEY = 'chunk-load-reload-at';
+
+const page = (load: () => Promise<{ default: React.ComponentType }>) => async () => {
+  try {
+    const mod = await load();
+    return { Component: mod.default };
+  } catch (err) {
+    // Deploy skew: el index quedó viejo y pide un chunk hasheado que ya no
+    // existe en el deploy nuevo. Una recarga trae el index actualizado; el
+    // guard de sessionStorage evita loop si el chunk falta de verdad.
+    const last = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) ?? 0);
+    if (Date.now() - last > 30_000) {
+      sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+      window.location.reload();
+      return new Promise<{ Component: React.ComponentType }>(() => {});
+    }
+    throw err;
+  }
+};
 
 export const router = createBrowserRouter([
   { path: '/', loader: () => redirect('/dashboard') },
-  { path: '/login', Component: Login },
-  { path: '/auth/callback/google', lazy: page(() => import('./pages/GoogleCallback')) },
+  { path: '/login', Component: Login, errorElement: createElement(RouteError) },
+  {
+    path: '/auth/callback/google',
+    lazy: page(() => import('./pages/GoogleCallback')),
+    errorElement: createElement(RouteError),
+  },
   {
     path: '/dashboard',
     Component: DashboardLayout,
+    errorElement: createElement(RouteError),
     children: [
       { index: true, lazy: page(() => import('./pages/Dashboard')), handle: h({ title: 'Inicio' }) },
       { path: 'orders', lazy: page(() => import('./pages/Orders')), handle: h({ title: 'Órdenes', perm: 'orders.manage' }) },
@@ -42,7 +65,7 @@ export const router = createBrowserRouter([
       { path: 'users', lazy: page(() => import('./pages/Users')), handle: h({ title: 'Usuarios', perm: 'users.manage' }) },
       { path: 'administration', lazy: page(() => import('./pages/Administration')), handle: h({ title: 'Administración' }) },
       { path: '*', lazy: page(() => import('./pages/NotFound')), handle: h({ title: 'No encontrado' }) },
-    ],
+    ].map((r) => ({ ...r, errorElement: createElement(RouteError) })),
   },
   { path: '*', loader: () => redirect('/dashboard') },
 ]);
