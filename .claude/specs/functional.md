@@ -73,6 +73,7 @@ El layout común protege `/dashboard/*` exigiendo sesión, aplica permiso de rut
 
 - Listado ofrece paginación y filtros, además de alta de venta manual con variante, cantidad/presentación y método de pago.
 - Detalle combina estado de orden, estado del pago, ítems y envío, conservando su independencia. Admite edición de líneas autorizada: asignar/editar cantidad, marcar espera de stock, cumplir, cancelar o devolver parcial/total.
+- Listado y detalle de órdenes se refrescan automáticamente cada 5 minutos (`pollingInterval`).
 - El hook de cambio de estado usa tabla local de transiciones de orden y petición backend; validar divergencias con el servidor antes de alterar transiciones.
 - Reposición agrupa líneas `AWAITING_STOCK` y enlaza inventario. No hay flujo de compra a proveedor ni recepción de orden de compra aquí.
 
