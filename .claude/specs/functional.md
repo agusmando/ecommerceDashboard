@@ -34,7 +34,7 @@ La especificación describe capacidades de interfaz confirmadas en rutas, págin
 | `/dashboard/tags` | Etiquetas | CRUD/activación de maestro y consulta de productos relacionados. `masters.edit`. |
 | `/dashboard/statistics` | Estadísticas | Resúmenes para 7/30/90 días, ventas, estados/pagos, productos principales y análisis de retiro/entrega, envío y zonas/proveedores. |
 | `/dashboard/users` | Usuarios | Lista, filtros y contadores por rol; detalle de cuenta/métodos de acceso/última orden; invitar personal, asignar/quitar rol y revocar sesiones. `users.manage`. |
-| `/dashboard/administration` | Administración | Health/latencia de API, sesión actual, tema, vaciar caché de API, borrar filtros guardados y cerrar sesión. |
+| `/dashboard/administration` | Administración | Health/latencia de API, sesión actual, tema, horarios del local (`/settings/hours`, hasta 2 franjas por día, `content.edit`), vaciar caché de API, borrar filtros guardados y cerrar sesión. |
 | Ruta inexistente en dashboard | No encontrado | Muestra página 404 dentro del layout. Otras rutas desconocidas redirigen a dashboard. |
 
 El layout común protege `/dashboard/*` exigiendo sesión, aplica permiso de ruta cuando lo define `handle.perm`, conserva sidebar/header y cierra menú móvil al navegar o pulsar Escape. El sidebar agrupa navegación por ventas, catálogo, contenido, maestros y análisis y muestra badges/polling de pendientes.

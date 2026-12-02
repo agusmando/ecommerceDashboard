@@ -81,26 +81,27 @@ export function BusinessHoursCard() {
       ) : (
         <ul className="divide-y divide-border">
           {days.map((h) => (
-            <li key={h.day} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-4">
-              <div className="flex w-28 shrink-0 items-center justify-between gap-3 sm:justify-start">
-                <span className="text-sm font-medium">{DAY_LABEL[h.day]}</span>
-                <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <input
-                    type="checkbox"
-                    checked={h.closed}
-                    onChange={(e) => patch(h.day, (d) => ({ ...d, closed: e.target.checked }))}
-                    className="size-4 accent-primary"
-                  />
-                  Cerrado
-                </label>
-              </div>
+            <li
+              key={h.day}
+              className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-3 sm:grid-cols-[8rem_6.5rem_minmax(0,1fr)] sm:gap-x-4"
+            >
+              <span className="text-sm font-medium whitespace-nowrap">{DAY_LABEL[h.day]}</span>
+              <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={h.closed}
+                  onChange={(e) => patch(h.day, (d) => ({ ...d, closed: e.target.checked }))}
+                  className="size-4 accent-primary"
+                />
+                Cerrado
+              </label>
 
               {h.closed ? (
-                <span className="flex-1 text-sm text-muted-foreground">No atiende</span>
+                <span className="col-span-2 text-sm text-muted-foreground sm:col-span-1">No atiende</span>
               ) : (
                 // Siempre 2 slots: el día se ve igual tenga 1 o 2 franjas y los
                 // controles quedan alineados entre días.
-                <div className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="col-span-2 grid min-w-0 grid-cols-1 gap-2 sm:col-span-1 sm:grid-cols-2">
                   {Array.from({ length: MAX_RANGES }).map((_, i) => {
                     const r = h.ranges[i];
                     if (!r) {
