@@ -32,6 +32,8 @@ Los términos y literales de abajo describen el vocabulario usado por el panel y
 | Reseña de Google | Contenido importado desde Google y gestionado aparte de reseñas de productos. |
 | Banner / placement | Pieza de contenido asignada a una ubicación de la tienda; el panel administra contenido, vigencia y orden. |
 | Staff | Usuario con permiso efectivo para acceder al dashboard. Roles y permisos efectivos provienen del backend. |
+| Cuenta dada de baja (`disabledAt`) | Bloqueo reversible de la cuenta completa: no puede ingresar a la tienda ni al panel hasta reactivarla. El backend corta los requests con sesión. |
+| Cuenta eliminada (`deletedAt`) | Baja lógica irreversible: se borra la cuenta de SuperTokens y se anonimizan email/nombre/avatar/dirección/carrito; la fila queda como tombstone para conservar pedidos y reseñas. No aparece en el listado. |
 | Carga masiva | Envío de una lista de movimientos en una operación; la UI describe el resultado como todo o nada. Confirmar atomicidad en el backend. |
 
 ## Literales exactos del dominio
@@ -78,6 +80,7 @@ Las transiciones locales de orden definidas en `ORDER_TRANSITIONS` son `PENDING 
 | `provider`, `providerDeliveryId`, `providerStatus` | Datos opcionales del proveedor de envío (incluido Uber Direct según configuración). |
 | `desktopImage`, `mobileImage`, `removeDesktopImage`, `removeMobileImage` | Campos multipart para banner. Producto/variante usan `image` y `removeImages[índice][id]`. |
 | `response`, `statusCode`, `message` | Envoltorio HTTP del backend; el cliente normalmente desenvuelve `response`. |
+| `disabledAt`, `deletedAt` | Flags de cuenta en `ManagedUser` (`disabledAt` visible; `deletedAt` nunca se expone porque el backend responde 404). |
 | `currentPage`, `amountPerPage`, `paginate`, `detalle` | Parámetros de lista que el dashboard usa en endpoints REST. |
 | `ids`, `productsId`, `brandsId`, `tagsId` | Forma de carga para reordenar/asociar entidades; revisar implementación antes de cambiar. |
 

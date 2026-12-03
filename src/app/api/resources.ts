@@ -460,6 +460,19 @@ const extended = api.injectEndpoints({
     revokeUserSessions: build.mutation<{ revoked: number }, string>({
       query: (supertokensId) => ({ url: `/user/${supertokensId}/revoke-sessions`, method: 'POST' }),
     }),
+    deactivateUser: build.mutation<import('./types').ManagedUserDetail, string>({
+      query: (supertokensId) => ({ url: `/user/${supertokensId}/deactivate`, method: 'POST' }),
+      invalidatesTags: (_r, e) => (e ? [] : ['User']),
+    }),
+    reactivateUser: build.mutation<import('./types').ManagedUserDetail, string>({
+      query: (supertokensId) => ({ url: `/user/${supertokensId}/reactivate`, method: 'POST' }),
+      invalidatesTags: (_r, e) => (e ? [] : ['User']),
+    }),
+    /** Eliminación lógica: borra la cuenta de acceso y anonimiza los datos; los pedidos quedan. */
+    deleteUser: build.mutation<{ deleted: boolean }, string>({
+      query: (supertokensId) => ({ url: `/user/${supertokensId}`, method: 'DELETE' }),
+      invalidatesTags: (_r, e) => (e ? [] : ['User']),
+    }),
     inviteUser: build.mutation<import('./types').InviteUserResult, import('./types').InviteUserInput>({
       query: (body) => ({ url: '/user/invite', method: 'POST', data: body }),
       invalidatesTags: (_r, e) => (e ? [] : ['User']),
@@ -526,6 +539,9 @@ export const {
   useRoleCatalogQuery,
   useSetUserRoleMutation,
   useRevokeUserSessionsMutation,
+  useDeactivateUserMutation,
+  useReactivateUserMutation,
+  useDeleteUserMutation,
   useInviteUserMutation,
   useBusinessHoursQuery,
   useSaveBusinessHoursMutation,

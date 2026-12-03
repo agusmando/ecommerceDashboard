@@ -33,7 +33,7 @@ La especificación describe capacidades de interfaz confirmadas en rutas, págin
 | `/dashboard/suppliers` | Proveedores | CRUD/activación y asociación de marcas. `masters.edit`. |
 | `/dashboard/tags` | Etiquetas | CRUD/activación de maestro y consulta de productos relacionados. `masters.edit`. |
 | `/dashboard/statistics` | Estadísticas | Resúmenes para 7/30/90 días, ventas, estados/pagos, productos principales y análisis de retiro/entrega, envío y zonas/proveedores. |
-| `/dashboard/users` | Usuarios | Lista, filtros y contadores por rol; detalle de cuenta/métodos de acceso/última orden; invitar personal, asignar/quitar rol y revocar sesiones. `users.manage`. |
+| `/dashboard/users` | Usuarios | Lista, filtros y contadores por rol; detalle de cuenta/métodos de acceso/última orden; invitar personal, asignar/quitar rol, revocar sesiones, dar de baja/reactivar y eliminar cuentas. `users.manage`. |
 | `/dashboard/administration` | Administración | Health/latencia de API, sesión actual, tema, horarios del local (`/settings/hours`, hasta 2 franjas por día, `content.edit`), vaciar caché de API, borrar filtros guardados y cerrar sesión. |
 | Ruta inexistente en dashboard | No encontrado | Muestra página 404 dentro del layout. Otras rutas desconocidas redirigen a dashboard. |
 
@@ -55,6 +55,7 @@ El layout común protege `/dashboard/*` exigiendo sesión, aplica permiso de rut
 - Variantes gestionan costo, margen/redondeo, cantidad de stock, umbral, tiempo de solicitud, presentaciones, disponibilidad web/localidad, receta y fotos.
 - Asociaciones producto-etiqueta, marca-productos y proveedor-marcas usan endpoints de relación específicos. Categorías/marcas/proveedores/etiquetas comparten patrones de maestro reutilizable.
 - La baja suele ser activar/desactivar; no asumir borrado físico. La UI ofrece controles condicionados por permisos y el backend debe validar.
+- Selección de filas y acciones masivas: `DataTable` acepta `selection` (`useRowSelection`) y la barra `BulkBar` aparece al tildar filas. Las acciones se aplican en serie sobre las filas visibles (`runBulk`, sin atomicidad: se informan éxitos y fallos). Implementado en órdenes (cambio de estado), maestros, productos (vista tabla), inventario, ofertas, códigos, usuarios (baja/reactivación, sin la propia cuenta) y zonas de envío (activar/desactivar). Movimientos, carritos, reposición, envíos, reseñas y banners no tienen selección: son de sólo lectura, por tarjeta o con acciones por fila que no admiten lote.
 
 ### Inventario, movimientos y mix
 
@@ -99,7 +100,7 @@ El layout común protege `/dashboard/*` exigiendo sesión, aplica permiso de rut
 
 ### Usuarios, carrito e informes
 
-- Usuarios/roles: consultar catálogo de roles, invitar, asignar rol staff o eliminar asignación (cliente), revocar sesiones. La API puede devolver enlace de invitación; tratarlo como información sensible y no registrarlo en logs.
+- Usuarios/roles: consultar catálogo de roles, invitar, asignar rol staff o quitar rol (cliente), revocar sesiones, dar de baja/reactivar la cuenta completa (`disabledAt`) y eliminarla (`deletedAt`, anonimiza datos personales y borra la cuenta de SuperTokens; pedidos y reseñas quedan como historial). La API puede devolver enlace de invitación; tratarlo como información sensible y no registrarlo en logs.
 - Carritos: sólo lectura; filtros/agrupación/sumas operan sobre la página cargada según la implementación observada.
 - Inicio y estadísticas consumen órdenes, ítems, variantes, ofertas y envíos. Las estadísticas consultan hasta tres páginas de 100 órdenes. La UI expone truncamiento y páginas fallidas; el gráfico informa error y los textos de contexto advierten si algunos valores son parciales.
 
@@ -110,7 +111,7 @@ Prefijo común `/api`. Los endpoints genéricos se exponen mediante `resourceHoo
 | Recurso/endpoint | Uso en el frontend |
 |---|---|
 | `/auth/signin`, `/auth/signout`, `/auth/session/refresh`, `/auth/authorisationurl`, `/auth/signinup` | Sesión, renovación y Google OAuth. |
-| `/user/me`, `/user`, `/user/roles`, `/user/:supertokensId/detail`, `/user/:supertokensId/role`, `/user/:supertokensId/revoke-sessions`, `/user/invite` | Identidad, gestión de usuarios y roles. |
+| `/user/me`, `/user`, `/user/roles`, `/user/:supertokensId/detail`, `/user/:supertokensId/role`, `/user/:supertokensId/revoke-sessions`, `/user/:supertokensId/deactivate`, `/user/:supertokensId/reactivate`, `DELETE /user/:supertokensId`, `/user/invite` | Identidad, gestión de usuarios y roles, baja/reactivación y eliminación de cuentas. |
 | `/health` | Estado y latencia de API. |
 | `/category`, `/tag`, `/brand`, `/supplier` + `/:id`, `/:id/active` | Listado/CRUD/activación de maestros. Relaciones: `/brand/:id/products`, `/supplier/:id/brands`. |
 | `/product`, `/product/:id`, `/product/:id/tags`, `/product/:id/active` | Catálogo, relaciones y activación; creación puede usar multipart. |

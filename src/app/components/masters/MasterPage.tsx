@@ -4,9 +4,12 @@ import type { Id, Paginated } from '../../api/types';
 import { getErrorMessage } from '../../api/client';
 import { useListFilters } from '../../hooks/useListFilters';
 import { useActiveToggle } from '../../hooks/useActiveToggle';
+import { useBulkActiveToggle } from '../../hooks/useBulkActiveToggle';
+import { useRowSelection } from '../../hooks/useRowSelection';
 import { useAction } from '../../hooks/useAction';
 import { PageHeader } from '../PageHeader';
 import { Button } from '../Button';
+import { BulkBar } from '../BulkBar';
 import { DataTable, type Column } from '../DataTable';
 import { ActiveFilter, FilterBar, SearchInput } from '../Filters';
 import { RowActions } from '../RowActions';
@@ -97,6 +100,13 @@ export function MasterPage<T extends MasterRow>({ config }: { config: MasterConf
   const rows = q.data?.content;
   const liveDetail = detail ? rows?.find((r) => r.id === detail.id) ?? detail : null;
 
+  // Selección masiva: "la categoría" → one "categoría", many "categorías" (del título).
+  const bulkOne = config.noun.replace(/^(el|la)\s+/, '');
+  const bulkMany = config.title.toLowerCase();
+  const bulkFeminine = bulkOne.endsWith('a');
+  const { selected, selectedRows, clear, selection } = useRowSelection(rows, (r) => r.id);
+  const bulkActive = useBulkActiveToggle(setActive, { one: bulkOne, many: bulkMany, feminine: bulkFeminine });
+
   const columns: Column<T>[] = [
     {
       key: 'name',
@@ -141,10 +151,28 @@ export function MasterPage<T extends MasterRow>({ config }: { config: MasterConf
         }
       />
 
+      {selected.size > 0 && (
+        <BulkBar
+          text={`${selected.size} ${selected.size === 1 ? bulkOne : bulkMany} seleccionad${bulkFeminine ? (selected.size === 1 ? 'a' : 'as') : selected.size === 1 ? 'o' : 'os'}`}
+          busy={bulkActive.busy}
+          onClear={clear}
+        >
+          <Button size="sm" disabled={bulkActive.busy} onClick={() => bulkActive.apply(selectedRows.map((r) => r.id), true)}>
+            <Power className="w-4 h-4" />
+            Activar
+          </Button>
+          <Button size="sm" variant="outline" disabled={bulkActive.busy} onClick={() => bulkActive.apply(selectedRows.map((r) => r.id), false)}>
+            <PowerOff className="w-4 h-4" />
+            Desactivar
+          </Button>
+        </BulkBar>
+      )}
+
       <DataTable
         columns={columns}
         rows={rows}
         rowKey={(r) => r.id}
+        selection={selection}
         loading={q.isLoading}
         fetching={q.isFetching}
         error={q.error}

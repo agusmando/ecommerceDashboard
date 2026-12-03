@@ -5,6 +5,8 @@ import { productsApi } from '../api/resources';
 import type { Product, ProductVariant } from '../api/types';
 import { useListFilters } from '../hooks/useListFilters';
 import { useActiveToggle } from '../hooks/useActiveToggle';
+import { useBulkActiveToggle } from '../hooks/useBulkActiveToggle';
+import { useRowSelection } from '../hooks/useRowSelection';
 import { useCan } from '../hooks/useCan';
 import { formatQty, priceUnit, stockLevel, type Tone } from '../lib/domain';
 import { cn, formatCurrency } from '../lib/utils';
@@ -17,6 +19,7 @@ import { ActiveFilter, FilterBar, FilterSelect, SearchInput, Segmented } from '.
 import { MultiSelect } from '../components/Pickers';
 import { ActiveBadge, Badge } from '../components/Badge';
 import { RowActions } from '../components/RowActions';
+import { BulkBar } from '../components/BulkBar';
 import { EmptyState, ErrorState, Skeleton } from '../components/States';
 import { Pagination } from '../components/Pagination';
 import { useBrandOptions, useCategoryOptions, useTagOptions } from '../components/CatalogPickers';
@@ -146,6 +149,7 @@ export default function Products() {
   const toggle = useActiveToggle(setActive, 'el producto');
   const can = useCan();
   const canCreate = can('catalog.edit');
+  const canToggle = can('catalog.delete');
 
   const categories = useCategoryOptions();
   const brands = useBrandOptions();
@@ -158,6 +162,8 @@ export default function Products() {
 
   const rows = query.data?.content;
   const open = (p: Product) => navigate(`/dashboard/products/${p.id}`);
+  const { selected, selectedRows, clear, selection } = useRowSelection(rows, (p) => p.id);
+  const bulkActive = useBulkActiveToggle(setActive, { one: 'producto', many: 'productos' });
 
   const actionsFor = (p: Product) => [
     { label: 'Ver detalle', icon: <Eye className="w-4 h-4" />, onClick: () => open(p) },
@@ -301,12 +307,30 @@ export default function Products() {
         }
       />
 
+      {view === 'table' && canToggle && selected.size > 0 && (
+        <BulkBar
+          text={`${selected.size} producto${selected.size === 1 ? '' : 's'} seleccionado${selected.size === 1 ? '' : 's'}`}
+          busy={bulkActive.busy}
+          onClear={clear}
+        >
+          <Button size="sm" disabled={bulkActive.busy} onClick={() => bulkActive.apply(selectedRows.map((p) => p.id), true)}>
+            <Power className="w-4 h-4" />
+            Activar
+          </Button>
+          <Button size="sm" variant="outline" disabled={bulkActive.busy} onClick={() => bulkActive.apply(selectedRows.map((p) => p.id), false)}>
+            <PowerOff className="w-4 h-4" />
+            Desactivar
+          </Button>
+        </BulkBar>
+      )}
+
       {view === 'table' ? (
         <DataTable
           toolbar={toolbar}
           columns={columns}
           rows={rows}
           rowKey={(p) => p.id}
+          selection={canToggle ? selection : undefined}
           loading={query.isLoading}
           fetching={query.isFetching}
           error={query.error}

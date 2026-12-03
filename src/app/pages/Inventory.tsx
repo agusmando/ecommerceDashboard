@@ -5,15 +5,19 @@ import { variantsApi } from '../api/resources';
 import type { ProductVariant } from '../api/types';
 import { useListFilters } from '../hooks/useListFilters';
 import { useActiveToggle } from '../hooks/useActiveToggle';
+import { useBulkActiveToggle } from '../hooks/useBulkActiveToggle';
+import { useRowSelection } from '../hooks/useRowSelection';
 import { useCan } from '../hooks/useCan';
 import { formatQty, isMix, stockLevel } from '../lib/domain';
 import { cn, formatCurrency, formatNumber } from '../lib/utils';
 import { PageHeader } from '../components/PageHeader';
+import { Button } from '../components/Button';
 import { StatTile } from '../components/StatTile';
 import { DataTable, type Column } from '../components/DataTable';
 import { ActiveFilter, FilterBar, FilterSelect, SearchInput } from '../components/Filters';
 import { ActiveBadge, Badge } from '../components/Badge';
 import { RowActions } from '../components/RowActions';
+import { BulkBar } from '../components/BulkBar';
 import { AffixInput } from '../components/Form';
 import { Switch } from '../components/ui/switch';
 import { variantLabel } from '../components/CatalogPickers';
@@ -77,6 +81,8 @@ export default function Inventory() {
   });
 
   const rows = query.data?.content;
+  const { selected, selectedRows, clear, selection } = useRowSelection(rows, (v) => v.id);
+  const bulkActive = useBulkActiveToggle(setActive, { one: 'variante', many: 'variantes', feminine: true });
 
   const stats = useMemo(() => {
     const list = rows ?? [];
@@ -242,11 +248,29 @@ export default function Inventory() {
         />
       </div>
 
+      {canEdit && selected.size > 0 && (
+        <BulkBar
+          text={`${selected.size} variante${selected.size === 1 ? '' : 's'} seleccionada${selected.size === 1 ? '' : 's'}`}
+          busy={bulkActive.busy}
+          onClear={clear}
+        >
+          <Button size="sm" disabled={bulkActive.busy} onClick={() => bulkActive.apply(selectedRows.map((v) => v.id), true)}>
+            <Power className="w-4 h-4" />
+            Activar
+          </Button>
+          <Button size="sm" variant="outline" disabled={bulkActive.busy} onClick={() => bulkActive.apply(selectedRows.map((v) => v.id), false)}>
+            <PowerOff className="w-4 h-4" />
+            Desactivar
+          </Button>
+        </BulkBar>
+      )}
+
       <DataTable
         toolbar={toolbar}
         columns={columns}
         rows={rows}
         rowKey={(v) => v.id}
+        selection={canEdit ? selection : undefined}
         loading={query.isLoading}
         fetching={query.isFetching}
         error={query.error}
