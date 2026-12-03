@@ -157,14 +157,18 @@ export function MasterPage<T extends MasterRow>({ config }: { config: MasterConf
           busy={bulkActive.busy}
           onClear={clear}
         >
-          <Button size="sm" disabled={bulkActive.busy} onClick={() => bulkActive.apply(selectedRows.map((r) => r.id), true)}>
-            <Power className="w-4 h-4" />
-            Activar
-          </Button>
-          <Button size="sm" variant="outline" disabled={bulkActive.busy} onClick={() => bulkActive.apply(selectedRows.map((r) => r.id), false)}>
-            <PowerOff className="w-4 h-4" />
-            Desactivar
-          </Button>
+          {selectedRows.some((r) => !r.active) && (
+            <Button size="sm" disabled={bulkActive.busy} onClick={() => bulkActive.apply(selectedRows, true)}>
+              <Power className="w-4 h-4" />
+              Activar
+            </Button>
+          )}
+          {selectedRows.some((r) => r.active) && (
+            <Button size="sm" variant="outline" disabled={bulkActive.busy} onClick={() => bulkActive.apply(selectedRows, false)}>
+              <PowerOff className="w-4 h-4" />
+              Desactivar
+            </Button>
+          )}
         </BulkBar>
       )}
 

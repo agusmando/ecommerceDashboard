@@ -181,14 +181,18 @@ export default function Discounts() {
           busy={bulkActive.busy}
           onClear={clear}
         >
-          <Button size="sm" disabled={bulkActive.busy} onClick={() => bulkActive.apply(selectedRows.map((dc) => dc.id), true)}>
-            <Power className="w-4 h-4" />
-            Activar
-          </Button>
-          <Button size="sm" variant="outline" disabled={bulkActive.busy} onClick={() => bulkActive.apply(selectedRows.map((dc) => dc.id), false)}>
-            <PowerOff className="w-4 h-4" />
-            Desactivar
-          </Button>
+          {selectedRows.some((dc) => !dc.active) && (
+            <Button size="sm" disabled={bulkActive.busy} onClick={() => bulkActive.apply(selectedRows, true)}>
+              <Power className="w-4 h-4" />
+              Activar
+            </Button>
+          )}
+          {selectedRows.some((dc) => dc.active) && (
+            <Button size="sm" variant="outline" disabled={bulkActive.busy} onClick={() => bulkActive.apply(selectedRows, false)}>
+              <PowerOff className="w-4 h-4" />
+              Desactivar
+            </Button>
+          )}
         </BulkBar>
       )}
 

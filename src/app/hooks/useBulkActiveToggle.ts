@@ -14,23 +14,25 @@ export interface BulkNoun {
 }
 
 /**
- * Activar/desactivar varios registros en serie. Desactivar pide confirmación
- * porque es la acción masiva potencialmente disruptiva; activar va directo.
+ * Activar/desactivar varios registros en serie. Solo toca las filas cuyo
+ * estado difiere del objetivo (las que ya están en ese estado se saltean).
+ * Desactivar pide confirmación; activar va directo.
  *
  *   const bulkActive = useBulkActiveToggle(setActive, { one: 'producto', many: 'productos' });
- *   <Button onClick={() => bulkActive.apply(ids, true)}>Activar</Button>
+ *   {rows.some((r) => !r.active) && <Button onClick={() => bulkActive.apply(rows, true)}>Activar</Button>}
+ *   {rows.some((r) => r.active) && <Button onClick={() => bulkActive.apply(rows, false)}>Desactivar</Button>}
  */
-export function useBulkActiveToggle(
+export function useBulkActiveToggle<T extends { id: Id; active: boolean }>(
   setActive: (id: Id, active: boolean) => Promise<unknown>,
   noun: BulkNoun,
 ) {
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
 
-  const run = async (ids: Id[], active: boolean) => {
-    if (busy || !ids.length) return;
+  const run = async (targets: T[], active: boolean) => {
+    if (busy || !targets.length) return;
     setBusy(true);
-    const { ok, fail } = await runBulk(ids, (id) => setActive(id, active));
+    const { ok, fail } = await runBulk(targets, (row) => setActive(row.id, active));
     setBusy(false);
     const count = ok === 1 ? noun.one : noun.many;
     const stem = active ? 'activad' : 'desactivad';
@@ -39,20 +41,21 @@ export function useBulkActiveToggle(
     else toast.warning(`${ok} ${count} ${stem}${ending}; ${fail} no se pudieron ${active ? 'activar' : 'desactivar'}`);
   };
 
-  const apply = (ids: Id[], active: boolean) => {
-    if (!ids.length) return;
+  const apply = (rows: T[], active: boolean) => {
+    const targets = rows.filter((row) => row.active !== active);
+    if (!targets.length) return;
     if (active) {
-      void run(ids, true);
+      void run(targets, true);
       return;
     }
-    const many = ids.length === 1 ? noun.one : noun.many;
+    const many = targets.length === 1 ? noun.one : noun.many;
     const inactiveEnding = noun.feminine ? 'as' : 'os';
     confirm({
       title: `Desactivar ${many}`,
-      message: `${ids.length} ${many} van a quedar inactiv${inactiveEnding}. Podés reactivarl${noun.feminine ? 'as' : 'os'} cuando quieras.`,
+      message: `${targets.length} ${many} van a quedar inactiv${inactiveEnding}. Podés reactivarl${noun.feminine ? 'as' : 'os'} cuando quieras.`,
       confirmText: 'Desactivar',
       variant: 'warning',
-      onConfirm: () => run(ids, false),
+      onConfirm: () => run(targets, false),
     });
   };
 

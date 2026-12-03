@@ -61,8 +61,13 @@ export default function Users() {
     selectable: (u) => u.supertokensId !== me?.supertokensId,
   });
 
+  // Solo toca los que están en el estado opuesto al objetivo (las bajas son idempotentes, pero
+  // así el conteo del toast refleja los cambios reales).
+  const accountTargets = (deactivate: boolean) =>
+    selectedRows.filter((u) => (deactivate ? !u.disabledAt : !!u.disabledAt));
+
   const runAccountBulk = async (deactivate: boolean) => {
-    const ids = selectedRows.map((u) => u.supertokensId);
+    const ids = accountTargets(deactivate).map((u) => u.supertokensId);
     if (!ids.length) return;
     setBulkBusy(true);
     const { ok, fail } = await runBulk(ids, (id) => (deactivate ? deactivateUser(id) : reactivateUser(id)).unwrap());
@@ -75,12 +80,13 @@ export default function Users() {
   };
 
   const applyAccountBulk = (deactivate: boolean) => {
+    const count = accountTargets(deactivate).length;
     if (!deactivate) {
       void runAccountBulk(false);
       return;
     }
     confirm({
-      title: `Dar de baja ${sel.size === 1 ? '1 usuario' : `${sel.size} usuarios`}`,
+      title: `Dar de baja ${count === 1 ? '1 usuario' : `${count} usuarios`}`,
       message: 'No van a poder ingresar a la tienda ni al panel hasta que los reactives. Sus pedidos se conservan.',
       confirmText: 'Dar de baja',
       variant: 'warning',
@@ -166,14 +172,18 @@ export default function Users() {
           busy={bulkBusy}
           onClear={clear}
         >
-          <Button size="sm" disabled={bulkBusy} onClick={() => applyAccountBulk(false)}>
-            <RotateCcw className="w-4 h-4" />
-            Reactivar
-          </Button>
-          <Button size="sm" variant="outline" disabled={bulkBusy} onClick={() => applyAccountBulk(true)}>
-            <Ban className="w-4 h-4" />
-            Dar de baja
-          </Button>
+          {selectedRows.some((u) => u.disabledAt) && (
+            <Button size="sm" disabled={bulkBusy} onClick={() => applyAccountBulk(false)}>
+              <RotateCcw className="w-4 h-4" />
+              Reactivar
+            </Button>
+          )}
+          {selectedRows.some((u) => !u.disabledAt) && (
+            <Button size="sm" variant="outline" disabled={bulkBusy} onClick={() => applyAccountBulk(true)}>
+              <Ban className="w-4 h-4" />
+              Dar de baja
+            </Button>
+          )}
         </BulkBar>
       )}
 

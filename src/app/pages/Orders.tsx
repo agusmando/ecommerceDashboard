@@ -110,12 +110,14 @@ export default function Orders() {
 
   // Selección para acciones masivas (solo las filas visibles).
   const rows = data?.content ?? [];
-  const { selected, clear, selection } = useRowSelection(rows, (o) => o.id);
+  const { selected, selectedRows, clear, selection } = useRowSelection(rows, (o) => o.id);
 
   const runBulkStatus = async () => {
-    if (!bulkStatus || !selected.size) return;
+    // Solo las que todavía no están en el estado elegido.
+    const targets = selectedRows.filter((o) => o.status !== bulkStatus);
+    if (!bulkStatus || !targets.length) return;
     setBulkBusy(true);
-    const { ok, fail } = await runBulk([...selected], (id) => updateOrder(Number(id), { status: bulkStatus as OrderStatus }));
+    const { ok, fail } = await runBulk(targets, (o) => updateOrder(o.id, { status: bulkStatus as OrderStatus }));
     setBulkBusy(false);
     clear();
     setBulkStatus('');
@@ -125,7 +127,7 @@ export default function Orders() {
   };
 
   const applyBulk = () => {
-    if (!bulkStatus || !selected.size) return;
+    if (!bulkStatus || !selectedRows.some((o) => o.status !== bulkStatus)) return;
     // Cancelar repone stock: pide confirmación explícita.
     if (bulkStatus === 'CANCELLED') {
       confirm({
