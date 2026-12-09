@@ -4,6 +4,8 @@ import { offersApi } from '../api/resources';
 import type { Offer } from '../api/types';
 import { useListFilters } from '../hooks/useListFilters';
 import { useActiveToggle } from '../hooks/useActiveToggle';
+import { useBulkActiveToggle } from '../hooks/useBulkActiveToggle';
+import { useRowSelection } from '../hooks/useRowSelection';
 import { DISCOUNT_TYPE, dayToIso, describeOffer, offerState, type OfferState } from '../lib/domain';
 import { formatDate, formatNumber } from '../lib/utils';
 import { PageHeader } from '../components/PageHeader';
@@ -13,6 +15,7 @@ import { DataTable, type Column } from '../components/DataTable';
 import { ActiveFilter, DateFilter, FilterBar, SearchInput, Segmented } from '../components/Filters';
 import { Badge, OfferStateBadge } from '../components/Badge';
 import { RowActions } from '../components/RowActions';
+import { BulkBar } from '../components/BulkBar';
 import { variantLabel } from '../components/CatalogPickers';
 import { OfferFormModal } from '../components/offers/OfferFormModal';
 
@@ -72,6 +75,8 @@ export default function Offers() {
     () => (stateFilter === 'all' ? all : all?.filter((o) => offerState(o) === stateFilter)),
     [all, stateFilter],
   );
+  const { selected, selectedRows, clear, selection } = useRowSelection(rows, (o) => o.id);
+  const bulkActive = useBulkActiveToggle(setActive, { one: 'oferta', many: 'ofertas', feminine: true });
 
   const stats = useMemo(() => {
     const now = Date.now();
@@ -163,10 +168,32 @@ export default function Offers() {
         <StatTile label="Vencen en 7 días" value={stats.expiring} icon={<Timer className="w-5 h-5" />} loading={q.isLoading} hint="Vigentes por terminar" />
       </div>
 
+      {selected.size > 0 && (
+        <BulkBar
+          text={`${selected.size} oferta${selected.size === 1 ? '' : 's'} seleccionada${selected.size === 1 ? '' : 's'}`}
+          busy={bulkActive.busy}
+          onClear={clear}
+        >
+          {selectedRows.some((o) => !o.active) && (
+            <Button size="sm" disabled={bulkActive.busy} onClick={() => bulkActive.apply(selectedRows, true)}>
+              <Power className="w-4 h-4" />
+              Activar
+            </Button>
+          )}
+          {selectedRows.some((o) => o.active) && (
+            <Button size="sm" variant="outline" disabled={bulkActive.busy} onClick={() => bulkActive.apply(selectedRows, false)}>
+              <PowerOff className="w-4 h-4" />
+              Desactivar
+            </Button>
+          )}
+        </BulkBar>
+      )}
+
       <DataTable
         columns={columns}
         rows={rows}
         rowKey={(o) => o.id}
+        selection={selection}
         loading={q.isLoading}
         fetching={q.isFetching}
         error={q.error}

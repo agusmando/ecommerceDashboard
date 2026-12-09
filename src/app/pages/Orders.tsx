@@ -1,7 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import { ArrowRight, Download, Hash, Plus, ShoppingBag, ShoppingCart, Store, Truck, X } from 'lucide-react';
+import { ArrowRight, Download, Hash, Plus, ShoppingBag, ShoppingCart, Store, Truck } from 'lucide-react';
 import { ORDERS_POLL_INTERVAL, ordersApi } from '../api/resources';
 import { ORDER_STATUSES, PAYMENT_TYPES, SHIPMENT_METHODS, type Order, type OrderStatus, type ShippingMethod } from '../api/types';
 import { getErrorMessage } from '../api/client';
@@ -14,7 +14,10 @@ import { RowActions } from '../components/RowActions';
 import { CreateOrderModal } from '../components/orders/CreateOrderModal';
 import { nextStatuses, useOrderStatusChange } from '../components/orders/useOrderStatusChange';
 import { useListFilters } from '../hooks/useListFilters';
+import { useRowSelection } from '../hooks/useRowSelection';
 import { useConfirm } from '../components/ConfirmProvider';
+import { BulkBar } from '../components/BulkBar';
+import { runBulk } from '../lib/bulk';
 import { isGuestOrder, ORDER_STATUS, PAYMENT_STATUS, SHIPPING_METHOD_SHORT, orderChargedTotal, orderShippingCost, paymentLabel } from '../lib/domain';
 import { formatCurrency, formatDate, formatDateTime, formatOrderNumber, formatRelative } from '../lib/utils';
 import { downloadCsv, csvFilename, toCsv } from '../lib/csv';
@@ -88,9 +91,6 @@ export default function Orders() {
   const { change, label } = useOrderStatusChange();
   const [updateOrder] = ordersApi.useUpdate();
   const confirm = useConfirm();
-
-  // Selección para acciones masivas (solo las filas visibles).
-  const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [bulkStatus, setBulkStatus] = useState<OrderStatus | ''>('');
   const [bulkBusy, setBulkBusy] = useState(false);
 
@@ -108,34 +108,18 @@ export default function Orders() {
     amountPerPage: f.values.pageSize,
   }, { pollingInterval: ORDERS_POLL_INTERVAL });
 
-  // Al cambiar de página o de resultados, la selección anterior ya no aplica.
-  useEffect(() => setSelected(new Set()), [data?.content]);
-
+  // Selección para acciones masivas (solo las filas visibles).
   const rows = data?.content ?? [];
-  const toggleRow = (id: number, checked: boolean) =>
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (checked) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-  const toggleAll = (checked: boolean) => setSelected(checked ? new Set(rows.map((o) => o.id)) : new Set());
+  const { selected, selectedRows, clear, selection } = useRowSelection(rows, (o) => o.id);
 
-  const runBulk = async () => {
-    if (!bulkStatus || !selected.size) return;
+  const runBulkStatus = async () => {
+    // Solo las que todavía no están en el estado elegido.
+    const targets = selectedRows.filter((o) => o.status !== bulkStatus);
+    if (!bulkStatus || !targets.length) return;
     setBulkBusy(true);
-    let ok = 0;
-    let fail = 0;
-    for (const id of selected) {
-      try {
-        await updateOrder(id, { status: bulkStatus });
-        ok++;
-      } catch {
-        fail++;
-      }
-    }
+    const { ok, fail } = await runBulk(targets, (o) => updateOrder(o.id, { status: bulkStatus as OrderStatus }));
     setBulkBusy(false);
-    setSelected(new Set());
+    clear();
     setBulkStatus('');
     if (fail === 0) toast.success(`${ok} orden${ok === 1 ? '' : 'es'} actualizada${ok === 1 ? '' : 's'}`);
     else toast.warning(`${ok} actualizadas, ${fail} no se pudieron cambiar (transición no válida o error)`);
@@ -143,7 +127,7 @@ export default function Orders() {
   };
 
   const applyBulk = () => {
-    if (!bulkStatus || !selected.size) return;
+    if (!bulkStatus || !selectedRows.some((o) => o.status !== bulkStatus)) return;
     // Cancelar repone stock: pide confirmación explícita.
     if (bulkStatus === 'CANCELLED') {
       confirm({
@@ -151,11 +135,11 @@ export default function Orders() {
         message: <>Las órdenes pasarán a <strong>Canceladas</strong> y se repondrá el stock de sus ítems. Las que no se puedan cancelar quedarán como están.</>,
         confirmText: 'Cancelar órdenes',
         variant: 'danger',
-        onConfirm: runBulk,
+        onConfirm: runBulkStatus,
       });
       return;
     }
-    void runBulk();
+    void runBulkStatus();
   };
 
   const columns: Column<Order>[] = [
@@ -322,8 +306,7 @@ export default function Orders() {
       </div>
 
       {selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3">
-          <span className="text-sm font-medium text-foreground">{selected.size} orden{selected.size === 1 ? '' : 'es'} seleccionada{selected.size === 1 ? '' : 's'}</span>
+        <BulkBar text={`${selected.size} orden${selected.size === 1 ? '' : 'es'} seleccionada${selected.size === 1 ? '' : 's'}`} busy={bulkBusy} onClear={clear}>
           <select
             value={bulkStatus}
             onChange={(e) => setBulkStatus(e.target.value as OrderStatus | '')}
@@ -340,13 +323,7 @@ export default function Orders() {
           <Button size="sm" onClick={applyBulk} disabled={!bulkStatus || bulkBusy}>
             {bulkBusy ? 'Aplicando…' : 'Aplicar'}
           </Button>
-          <button
-            onClick={() => setSelected(new Set())}
-            className="ml-auto flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <X className="w-4 h-4" /> Limpiar selección
-          </button>
-        </div>
+        </BulkBar>
       )}
 
       <DataTable
@@ -398,11 +375,7 @@ export default function Orders() {
         columns={columns}
         rows={data?.content}
         rowKey={(o) => o.id}
-        selection={{
-          selected,
-          onToggle: (key, checked) => toggleRow(Number(key), checked),
-          onToggleAll: toggleAll,
-        }}
+        selection={selection}
         loading={isLoading}
         fetching={isFetching}
         error={error}

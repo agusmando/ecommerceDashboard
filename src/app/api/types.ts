@@ -62,6 +62,8 @@ export interface ManagedUser {
   name: string | null;
   avatarUrl: string | null;
   createdAt: ISODate;
+  /** Cuenta dada de baja: no puede ingresar a la tienda ni al panel. */
+  disabledAt: ISODate | null;
   ordersCount: number;
   /** Rol de staff principal; null = cliente. */
   role: import('../lib/permissions').StaffRole | null;

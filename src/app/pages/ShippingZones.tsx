@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { AlertTriangle, Bike, MapPin, Pencil, Plus, Store } from 'lucide-react';
+import { AlertTriangle, Bike, MapPin, Pencil, Plus, Power, PowerOff, Store } from 'lucide-react';
 import {
   useCreateShippingZoneMutation,
   useShippingConfigQuery,
@@ -12,11 +12,14 @@ import { Card, CardTitle } from '../components/Card';
 import { Button } from '../components/Button';
 import { Badge } from '../components/Badge';
 import { DataTable, stop, type Column } from '../components/DataTable';
+import { BulkBar } from '../components/BulkBar';
 import { Modal } from '../components/Modal';
 import { AffixInput, Field, FormGrid, SwitchRow, inputClass, num } from '../components/Form';
 import { FormError, Skeleton } from '../components/States';
 import { Switch } from '../components/ui/switch';
 import { useAction } from '../hooks/useAction';
+import { useBulkActiveToggle } from '../hooks/useBulkActiveToggle';
+import { useRowSelection } from '../hooks/useRowSelection';
 import { formatCurrency } from '../lib/utils';
 
 /**
@@ -37,6 +40,11 @@ export default function ShippingZones() {
   const rows = zones.data ?? [];
   const activeCount = rows.filter((z) => z.active).length;
   const uber = config.data?.providers.uber;
+  const { selected, selectedRows, clear, selection } = useRowSelection(zones.data, (z) => z.id);
+  const bulkActive = useBulkActiveToggle(
+    (id, active) => update({ id, body: { active } }).unwrap(),
+    { one: 'zona', many: 'zonas', feminine: true },
+  );
 
   const columns: Column<ShippingZone>[] = [
     {
@@ -170,10 +178,32 @@ export default function ShippingZones() {
         </Card>
       </div>
 
+      {selected.size > 0 && (
+        <BulkBar
+          text={`${selected.size} zona${selected.size === 1 ? '' : 's'} seleccionada${selected.size === 1 ? '' : 's'}`}
+          busy={bulkActive.busy}
+          onClear={clear}
+        >
+          {selectedRows.some((z) => !z.active) && (
+            <Button size="sm" disabled={bulkActive.busy} onClick={() => bulkActive.apply(selectedRows, true)}>
+              <Power className="w-4 h-4" />
+              Activar
+            </Button>
+          )}
+          {selectedRows.some((z) => z.active) && (
+            <Button size="sm" variant="outline" disabled={bulkActive.busy} onClick={() => bulkActive.apply(selectedRows, false)}>
+              <PowerOff className="w-4 h-4" />
+              Desactivar
+            </Button>
+          )}
+        </BulkBar>
+      )}
+
       <DataTable
         columns={columns}
         rows={zones.data}
         rowKey={(z) => z.id}
+        selection={selection}
         loading={zones.isLoading}
         fetching={zones.isFetching}
         error={zones.error}

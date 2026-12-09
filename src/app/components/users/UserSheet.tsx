@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Check, LogOut, Minus, ShieldCheck } from 'lucide-react';
-import { useRevokeUserSessionsMutation, useRoleCatalogQuery, useSetUserRoleMutation, useUserDetailQuery } from '../../api/resources';
+import { Ban, Check, LogOut, Minus, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react';
+import {
+  useDeactivateUserMutation,
+  useReactivateUserMutation,
+  useRevokeUserSessionsMutation,
+  useDeleteUserMutation,
+  useRoleCatalogQuery,
+  useSetUserRoleMutation,
+  useUserDetailQuery,
+} from '../../api/resources';
 import type { ManagedUser, OrderStatus } from '../../api/types';
 import { getErrorMessage } from '../../api/client';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../ui/sheet';
@@ -27,6 +35,22 @@ export function UserSheet({ user, isSelf, onClose }: { user: ManagedUser | null;
   const [revoke, revoking] = useAction((id: string) => revokeMutation(id).unwrap(), {
     success: (r) => (r.revoked ? `Cerramos ${r.revoked} sesión${r.revoked === 1 ? '' : 'es'}` : 'No tenía sesiones abiertas'),
   });
+  const [deactivateMutation] = useDeactivateUserMutation();
+  const [reactivateMutation] = useReactivateUserMutation();
+  const [deleteUserMutation] = useDeleteUserMutation();
+  const [deactivate, deactivating] = useAction((id: string) => deactivateMutation(id).unwrap(), {
+    success: 'Cuenta dada de baja',
+  });
+  const [reactivate, reactivating] = useAction((id: string) => reactivateMutation(id).unwrap(), {
+    success: 'Cuenta reactivada',
+  });
+  const [remove, removing] = useAction(
+    async (id: string) => {
+      await deleteUserMutation(id).unwrap();
+      onClose();
+    },
+    { success: 'Cuenta eliminada' },
+  );
   const [choice, setChoice] = useState<RoleChoice>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -203,6 +227,60 @@ export function UserSheet({ user, isSelf, onClose }: { user: ManagedUser | null;
                 {!revoking && <LogOut className="h-4 w-4" />}
                 Cerrar sesiones
               </Button>
+            </section>
+          )}
+
+          {!isSelf && (
+            <section className="border-t border-border pt-4">
+              <h3 className="mb-1 text-sm font-semibold">Cuenta</h3>
+              <p className="mb-3 text-xs text-muted-foreground">
+                {current?.disabledAt
+                  ? `Está dada de baja desde el ${formatDate(current.disabledAt)}: no puede ingresar a la tienda ni al panel.`
+                  : 'Dar de baja bloquea el acceso a la tienda y al panel hasta que la reactives. Los pedidos se conservan.'}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {current?.disabledAt ? (
+                  <Button size="sm" loading={reactivating} onClick={() => reactivate(user.supertokensId)}>
+                    {!reactivating && <RotateCcw className="h-4 w-4" />}
+                    Reactivar cuenta
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    loading={deactivating}
+                    onClick={() =>
+                      confirm({
+                        title: 'Dar de baja la cuenta',
+                        message: `${name} no va a poder ingresar a la tienda ni al panel hasta que la reactives. Sus pedidos se conservan.`,
+                        confirmText: 'Dar de baja',
+                        variant: 'warning',
+                        onConfirm: () => deactivate(user.supertokensId),
+                      })
+                    }
+                  >
+                    {!deactivating && <Ban className="h-4 w-4" />}
+                    Dar de baja
+                  </Button>
+                )}
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  loading={removing}
+                  onClick={() =>
+                    confirm({
+                      title: 'Eliminar cuenta',
+                      message: `${name} pierde el acceso de forma permanente: no va a poder volver a ingresar con este email. Sus pedidos quedan como historial, sin datos personales.`,
+                      confirmText: 'Eliminar cuenta',
+                      variant: 'danger',
+                      onConfirm: () => remove(user.supertokensId),
+                    })
+                  }
+                >
+                  {!removing && <Trash2 className="h-4 w-4" />}
+                  Eliminar cuenta
+                </Button>
+              </div>
             </section>
           )}
         </div>

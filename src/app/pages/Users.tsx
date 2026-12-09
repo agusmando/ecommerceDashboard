@@ -1,6 +1,12 @@
 import { useState } from 'react';
-import { ShieldCheck, UserPlus, Users as UsersIcon } from 'lucide-react';
-import { useRoleCatalogQuery, useUsersQuery } from '../api/resources';
+import { toast } from 'sonner';
+import { Ban, RotateCcw, ShieldCheck, UserPlus, Users as UsersIcon } from 'lucide-react';
+import {
+  useDeactivateUserMutation,
+  useReactivateUserMutation,
+  useRoleCatalogQuery,
+  useUsersQuery,
+} from '../api/resources';
 import type { ManagedUser, UserRoleFilter } from '../api/types';
 import { PageHeader } from '../components/PageHeader';
 import { DataTable, type Column } from '../components/DataTable';
@@ -11,7 +17,11 @@ import { Card, CardHeader, CardTitle } from '../components/Card';
 import { InviteUserModal } from '../components/users/InviteUserModal';
 import { UserSheet } from '../components/users/UserSheet';
 import { RoleBadge, UserAvatar } from '../components/users/UserBits';
+import { BulkBar } from '../components/BulkBar';
 import { useListFilters } from '../hooks/useListFilters';
+import { useRowSelection } from '../hooks/useRowSelection';
+import { useConfirm } from '../components/ConfirmProvider';
+import { runBulk } from '../lib/bulk';
 import { useAppSelector } from '../store';
 import { PERMISSION_LABEL, ROLE_LABEL, ROLE_TONE, type Permission } from '../lib/permissions';
 import { cn, formatDate, formatNumber, formatRelative } from '../lib/utils';
@@ -33,6 +43,10 @@ export default function Users() {
   const [selected, setSelected] = useState<ManagedUser | null>(null);
   const [inviting, setInviting] = useState(false);
   const [showMatrix, setShowMatrix] = useState(false);
+  const confirm = useConfirm();
+  const [deactivateUser] = useDeactivateUserMutation();
+  const [reactivateUser] = useReactivateUserMutation();
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const { data, isLoading, isFetching, error, refetch } = useUsersQuery({
     search: f.debounced.search || undefined,
@@ -41,6 +55,44 @@ export default function Users() {
     amountPerPage: f.values.pageSize,
   });
   const counts = data?.counts ?? {};
+
+  // Selección masiva: no se puede tildar la propia cuenta (el backend también lo rechaza).
+  const { selected: sel, selectedRows, clear, selection } = useRowSelection(data?.content, (u) => u.supertokensId, {
+    selectable: (u) => u.supertokensId !== me?.supertokensId,
+  });
+
+  // Solo toca los que están en el estado opuesto al objetivo (las bajas son idempotentes, pero
+  // así el conteo del toast refleja los cambios reales).
+  const accountTargets = (deactivate: boolean) =>
+    selectedRows.filter((u) => (deactivate ? !u.disabledAt : !!u.disabledAt));
+
+  const runAccountBulk = async (deactivate: boolean) => {
+    const ids = accountTargets(deactivate).map((u) => u.supertokensId);
+    if (!ids.length) return;
+    setBulkBusy(true);
+    const { ok, fail } = await runBulk(ids, (id) => (deactivate ? deactivateUser(id) : reactivateUser(id)).unwrap());
+    setBulkBusy(false);
+    clear();
+    const word = ok === 1 ? 'usuario' : 'usuarios';
+    const state = deactivate ? 'dados de baja' : 'reactivados';
+    if (fail === 0) toast.success(`${ok} ${word} ${state}`);
+    else toast.warning(`${ok} ${word} ${state}; ${fail} no se pudieron ${deactivate ? 'dar de baja' : 'reactivar'}`);
+  };
+
+  const applyAccountBulk = (deactivate: boolean) => {
+    const count = accountTargets(deactivate).length;
+    if (!deactivate) {
+      void runAccountBulk(false);
+      return;
+    }
+    confirm({
+      title: `Dar de baja ${count === 1 ? '1 usuario' : `${count} usuarios`}`,
+      message: 'No van a poder ingresar a la tienda ni al panel hasta que los reactives. Sus pedidos se conservan.',
+      confirmText: 'Dar de baja',
+      variant: 'warning',
+      onConfirm: () => runAccountBulk(true),
+    });
+  };
 
   const columns: Column<ManagedUser>[] = [
     {
@@ -53,6 +105,7 @@ export default function Users() {
             <div className="flex items-center gap-1.5">
               <span className="truncate font-medium">{u.name || u.email?.split('@')[0] || 'Sin nombre'}</span>
               {u.supertokensId === me?.supertokensId && <Badge>Vos</Badge>}
+              {u.disabledAt && <Badge tone="warning">De baja</Badge>}
             </div>
             <div className="truncate text-xs text-muted-foreground">{u.email ?? '—'}</div>
           </div>
@@ -113,6 +166,27 @@ export default function Users() {
         })}
       </div>
 
+      {sel.size > 0 && (
+        <BulkBar
+          text={`${sel.size} usuario${sel.size === 1 ? '' : 's'} seleccionado${sel.size === 1 ? '' : 's'}`}
+          busy={bulkBusy}
+          onClear={clear}
+        >
+          {selectedRows.some((u) => u.disabledAt) && (
+            <Button size="sm" disabled={bulkBusy} onClick={() => applyAccountBulk(false)}>
+              <RotateCcw className="w-4 h-4" />
+              Reactivar
+            </Button>
+          )}
+          {selectedRows.some((u) => !u.disabledAt) && (
+            <Button size="sm" variant="outline" disabled={bulkBusy} onClick={() => applyAccountBulk(true)}>
+              <Ban className="w-4 h-4" />
+              Dar de baja
+            </Button>
+          )}
+        </BulkBar>
+      )}
+
       <RoleMatrix open={showMatrix} onToggle={() => setShowMatrix((v) => !v)} />
 
       <DataTable
@@ -136,6 +210,7 @@ export default function Users() {
         columns={columns}
         rows={data?.content}
         rowKey={(u) => u.supertokensId}
+        selection={selection}
         loading={isLoading}
         fetching={isFetching}
         error={error}
