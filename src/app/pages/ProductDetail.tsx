@@ -37,6 +37,7 @@ import { AddVariantModal } from '../components/products/AddVariantModal';
 import { PackagingChips, useVariantModals } from '../components/products/VariantModals';
 import { VariantPrice } from '../components/VariantPrice';
 import { ProductReviewsCard } from '../components/reviews/ProductReviewsCard';
+import { ImageLightbox } from '../components/ImageLightbox';
 import { cld } from '../lib/cloudinary';
 
 function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
@@ -68,6 +69,7 @@ export default function ProductDetail() {
 
   const [editing, setEditing] = useState(false);
   const [addingVariant, setAddingVariant] = useState(false);
+  const [viewer, setViewer] = useState<{ images: string[]; name: string } | null>(null);
   const [newTags, setNewTags] = useState<Id[]>([]);
 
   const [addTags, addingTags] = useAction((ids: Id[]) => changeTags(productId!, ids, true), {
@@ -118,13 +120,23 @@ export default function ProductDetail() {
       header: 'Variante',
       cell: (v) => (
         <div className="flex items-center gap-3">
-          {v.images?.[0] ? (
-            <img src={cld(v.images[0].secure_url, { w: 80, h: 80 })} alt="" loading="lazy" decoding="async" className="h-10 w-10 rounded-md object-cover" />
-          ) : (
-            <div className="flex h-10 w-10 items-center justify-center rounded-md bg-muted">
-              <ImageIcon className="w-4 h-4 text-muted-foreground" />
-            </div>
-          )}
+          {(() => {
+            const imgs = (v.images ?? []).map((im) => im.secure_url);
+            return imgs.length ? (
+              <button
+                type="button"
+                onClick={() => setViewer({ images: imgs, name: v.name })}
+                aria-label={`Ampliar imágenes de ${v.name}`}
+                className="shrink-0 cursor-zoom-in"
+              >
+                <img src={cld(imgs[0], { w: 80, h: 80 })} alt="" loading="lazy" decoding="async" className="h-10 w-10 rounded-md object-cover" />
+              </button>
+            ) : (
+              <div className="flex h-10 w-10 items-center justify-center rounded-md bg-muted">
+                <ImageIcon className="w-4 h-4 text-muted-foreground" />
+              </div>
+            );
+          })()}
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 font-medium">
               <span className="truncate">{v.name}</span>
@@ -381,6 +393,7 @@ export default function ProductDetail() {
         </>
       )}
       {modals.element}
+      {viewer && <ImageLightbox images={viewer.images} index={0} name={viewer.name} onClose={() => setViewer(null)} />}
     </>
   );
 }
