@@ -129,7 +129,7 @@ export default function ProductDetail() {
                 aria-label={`Ampliar imágenes de ${v.name}`}
                 className="shrink-0 cursor-zoom-in"
               >
-                <img src={cld(imgs[0], { w: 80, h: 80 })} alt="" loading="lazy" decoding="async" className="h-10 w-10 rounded-md object-cover" />
+                <img src={cld(imgs[0], { w: 80, h: 80, crop: 'fit' })} alt="" loading="lazy" decoding="async" className="h-10 w-10 rounded-md bg-white object-contain" />
               </button>
             ) : (
               <div className="flex h-10 w-10 items-center justify-center rounded-md bg-muted">
