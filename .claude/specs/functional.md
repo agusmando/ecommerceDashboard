@@ -21,7 +21,7 @@ La especificación describe capacidades de interfaz confirmadas en rutas, págin
 | `/dashboard/shipping-zones` | Tarifas de envío | Tarifas por departamento, activar/desactivar, orden y tiempo estimado; muestra disponibilidad de proveedor Uber y configuración de retiro. `shipping.config`. |
 | `/dashboard/restock` | Reposición | Resumen de ítems de orden `AWAITING_STOCK`, agrupación de página por variante y enlace al inventario con búsqueda precargada. No genera pedidos de compra. `orders.manage`. |
 | `/dashboard/carts` | Carritos | Vista de solo lectura de carritos guest/usuario, líneas, cotización estimada, descuentos y suficiencia de stock. `orders.manage`. |
-| `/dashboard/products` | Productos | Vista tabla/grilla; búsqueda/filtros de categoría, marca, etiqueta, variante, productor local y activo; alta y activación/baja según permiso de acción. |
+| `/dashboard/products` | Productos | Vista tabla/grilla (se recuerda durante la sesión); búsqueda/filtros de categoría, marca, etiqueta, variante, productor local y activo; alta y activación/baja según permiso de acción. |
 | `/dashboard/products/:id` | Detalle de producto | Datos, etiquetas, ofertas, variantes y reseñas; accesos a edición de precio/stock/disponibilidad/receta/imágenes y movimientos. |
 | `/dashboard/inventory` | Inventario | Consulta de variantes y métricas de stock/costo/precio/umbral/disponibilidad; ajustar stock absoluto o delta y editar disponibilidad. Filtro stock bajo es local a la página recibida. |
 | `/dashboard/movements` | Movimientos | Historial filtrable por fecha, tipo y variante; totales de página y alta individual o masiva de movimientos. |

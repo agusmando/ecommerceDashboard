@@ -4,6 +4,8 @@ import { Download, Eye, LayoutGrid, List, Package, Plus, Power, PowerOff } from 
 import { productsApi } from '../api/resources';
 import type { Product, ProductVariant } from '../api/types';
 import { useListFilters } from '../hooks/useListFilters';
+import { useAppDispatch, useAppSelector } from '../store';
+import { patchFilters } from '../store/filtersSlice';
 import { useActiveToggle } from '../hooks/useActiveToggle';
 import { useBulkActiveToggle } from '../hooks/useBulkActiveToggle';
 import { useRowSelection } from '../hooks/useRowSelection';
@@ -127,7 +129,9 @@ function productsCsv(rows: Product[]) {
 export default function Products() {
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
-  const [view, setView] = useState<'table' | 'grid'>('table');
+  const dispatch = useAppDispatch();
+  const view = useAppSelector((s) => (s.filters.productsView?.view === 'grid' ? 'grid' : 'table'));
+  const setView = (v: 'table' | 'grid') => dispatch(patchFilters({ key: 'productsView', patch: { view: v } }));
 
   const f = useListFilters('products', DEFAULTS, { textKeys: ['name', 'variants'] });
   const { values, debounced } = f;
