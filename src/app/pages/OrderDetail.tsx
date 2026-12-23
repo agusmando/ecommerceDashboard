@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { Check, Clock, CreditCard, HandCoins, MapPin, PackageCheck, PackageX, RotateCcw, Store, Truck, User, XCircle } from 'lucide-react';
 import { ORDERS_POLL_INTERVAL, ordersApi, useSyncOrderPaymentMutation } from '../api/resources';
 import type { Order, OrderItem, OrderStatus } from '../api/types';
@@ -32,6 +32,8 @@ import {
   shippingProviderLabel,
 } from '../lib/domain';
 import { cn, formatCurrency, formatDate, formatDateTime, formatOrderNumber } from '../lib/utils';
+import { ImageLightbox } from '../components/ImageLightbox';
+import { Tooltip, TooltipContent, TooltipTrigger } from '../components/ui/tooltip';
 import { RefundModal } from '../components/orders/RefundModal';
 import { useCan } from '../hooks/useCan';
 import type { DiscountType } from '../api/types';
@@ -112,6 +114,7 @@ export default function OrderDetail() {
   const confirm = useConfirm();
   const [partial, setPartial] = useState<OrderItem | null>(null);
   const [awaiting, setAwaiting] = useState<OrderItem | null>(null);
+  const [viewer, setViewer] = useState<{ images: string[]; name: string } | null>(null);
 
   const [closeItem] = useAction(
     (item: OrderItem, status: 'RETURNED' | 'CANCELLED') => update(orderId, { editItem: [{ id: item.id, status }] }),
@@ -170,19 +173,45 @@ export default function OrderDetail() {
     {
       key: 'product',
       header: 'Producto',
-      cell: (i) => (
-        <div className="flex items-center gap-3 min-w-0">
-          {i.productVariant?.images?.[0] ? (
-            <img src={cld(i.productVariant.images[0].secure_url, { w: 80, h: 80 })} alt="" loading="lazy" decoding="async" className="h-10 w-10 rounded-md object-cover border border-border" />
-          ) : (
-            <div className="h-10 w-10 rounded-md bg-muted" />
-          )}
-          <div className="min-w-0">
-            <div className="font-medium truncate">{i.productNameSnapshot}</div>
-            <div className="text-xs text-muted-foreground truncate">{i.variantNameSnapshot}</div>
+      cell: (i) => {
+        const images = (i.productVariant?.images ?? []).map((im) => im.secure_url).filter(Boolean);
+        const productId = i.productVariant?.product?.id;
+        const fullName = `${i.productNameSnapshot}${i.variantNameSnapshot ? ` · ${i.variantNameSnapshot}` : ''}`;
+        return (
+          <div className="flex items-center gap-3 min-w-0">
+            {images[0] ? (
+              <button
+                type="button"
+                onClick={() => setViewer({ images, name: fullName })}
+                className="shrink-0 cursor-zoom-in"
+                aria-label={`Ver imagen de ${i.productNameSnapshot}`}
+                title="Ver imagen"
+              >
+                <img src={cld(images[0], { w: 80, h: 80 })} alt="" loading="lazy" decoding="async" className="h-10 w-10 rounded-md object-cover border border-border" />
+              </button>
+            ) : (
+              <div className="h-10 w-10 rounded-md bg-muted" />
+            )}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="min-w-0">
+                  <div className="font-medium truncate">
+                    {productId ? (
+                      <Link to={`/dashboard/products/${productId}`} className="text-foreground hover:text-primary hover:underline">
+                        {i.productNameSnapshot}
+                      </Link>
+                    ) : (
+                      i.productNameSnapshot
+                    )}
+                  </div>
+                  <div className="text-xs text-muted-foreground truncate">{i.variantNameSnapshot}</div>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-xs">{fullName}</TooltipContent>
+            </Tooltip>
           </div>
-        </div>
-      ),
+        );
+      },
     },
     { key: 'qty', header: 'Cantidad', cell: (i) => <span className="whitespace-nowrap">{describeItemQty(i)}</span> },
     {
@@ -355,6 +384,7 @@ export default function OrderDetail() {
 
       <PartialReturnModal orderId={order.id} item={partial} onClose={() => setPartial(null)} />
       <AwaitingStockModal orderId={order.id} item={awaiting} onClose={() => setAwaiting(null)} />
+      {viewer && <ImageLightbox images={viewer.images} index={0} name={viewer.name} onClose={() => setViewer(null)} />}
     </>
   );
 }
